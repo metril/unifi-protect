@@ -26,11 +26,11 @@
   ],
   "products": {
     "unifi-protect": {
-      "url": "https://fw-download.ubnt.com/data/unifi-protect/fecc-uos-deb13-arm64-7.4.114-2fff132a-6973-5789-b06e-46dddbeca88c.deb",
-      "version": "7.4.114",
-      "released": "2026-12-04",
-      "sha256": "0551ecd1dbe34df82c679c4c949aea8d27a6cdc7a6e25923b3c195695d9a5512",
-      "size": 123872424
+      "url": "https://fw-download.ubnt.com/data/unifi-protect/c95a-uos-deb13-arm64-7.4.118-3380aa96-321b-591a-9a3d-3187cae7e552.deb",
+      "version": "7.4.118",
+      "released": "2026-12-14",
+      "sha256": "3e29d9fde9ff88ecd217f7b4b9811bc692d8c506d9e93ee98b768a606c687ebd",
+      "size": 123888264
     },
     "ai-feature-console": {
       "url": "https://fw-download.ubnt.com/data/ai-feature-console/9956-uos-deb13-arm64-1.11.4-6071e960-1259-4c52-9d9b-c9ff6205847d.deb",
@@ -82,11 +82,11 @@
       "size": 1638496
     },
     "ds": {
-      "url": "https://fw-download.ubnt.com/data/ds/d5c2-uos-deb13-arm64-7.4.13-e7c8aa47-5885-5672-a9d1-24bbbffc9e0b.deb",
-      "version": "7.4.13",
-      "released": "2026-12-04",
-      "sha256": "309473b40fd7a7c7c1e31274649cff450fb3542eb81509f18565625caca87aec",
-      "size": 7047604
+      "url": "https://fw-download.ubnt.com/data/ds/b3b0-uos-deb13-arm64-7.4.14-4e627693-4f39-50aa-a69c-ef8b88c2e331.deb",
+      "version": "7.4.14",
+      "released": "2026-12-14",
+      "sha256": "e309e9768b8eeaabf3320a4d2912e06a20c4fa546c17c161bc6fb2d6971cc73d",
+      "size": 7049408
     },
     "protect-verify": {
       "url": "https://fw-download.ubnt.com/data/protect-verify/3836-uos-deb13-arm64-2.2.0-aeb95834-7199-54e2-aae8-464771a9434e.deb",
@@ -110,11 +110,11 @@
       "size": 27314064
     },
     "unifi-face-shared-lib": {
-      "url": "https://fw-download.ubnt.com/data/unifi-face-shared-lib/98da-uos-deb13-arm64-1.1.2-61dcce6e-64df-4d57-959a-3743a447a85f.deb",
-      "version": "1.1.2",
-      "released": "2026-07-15",
-      "sha256": "b4121afdd66afb23dd09506cf4bca60417ad26b4b7dafd9e0ff2804e3d920abb",
-      "size": 55711522
+      "url": "https://fw-download.ubnt.com/data/unifi-face-shared-lib/646f-uos-deb13-arm64-1.1.3-27a17315-d90b-5b4e-915b-fa687f948f3f.deb",
+      "version": "1.1.3",
+      "released": "2026-12-14",
+      "sha256": "9f221bad2bf048bafed4a0f54e11e29b2183321510908dd064d24cd1228f36b9",
+      "size": 55701458
     }
   },
   "soak_days": 3
