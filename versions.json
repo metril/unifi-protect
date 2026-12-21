@@ -26,11 +26,11 @@
   ],
   "products": {
     "unifi-protect": {
-      "url": "https://fw-download.ubnt.com/data/unifi-protect/c95a-uos-deb13-arm64-7.4.118-3380aa96-321b-591a-9a3d-3187cae7e552.deb",
-      "version": "7.4.118",
-      "released": "2026-12-14",
-      "sha256": "3e29d9fde9ff88ecd217f7b4b9811bc692d8c506d9e93ee98b768a606c687ebd",
-      "size": 123888264
+      "url": "https://fw-download.ubnt.com/data/unifi-protect/ffe6-uos-deb13-arm64-7.4.119-a82898a5-a45d-50d0-8047-5686322dc9d1.deb",
+      "version": "7.4.119",
+      "released": "2026-12-18",
+      "sha256": "47f367462d7717b0663f7be29741a3deda80704dd66c5f2b6dc6f8fe2e9032c3",
+      "size": 123886232
     },
     "ai-feature-console": {
       "url": "https://fw-download.ubnt.com/data/ai-feature-console/9956-uos-deb13-arm64-1.11.4-6071e960-1259-4c52-9d9b-c9ff6205847d.deb",
