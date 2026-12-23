@@ -207,7 +207,7 @@ Container tests need Docker and arm64. `OLD_IMAGE` is only needed for the upgrad
 |---|---|
 | `update` | Daily: picks Ubiquiti releases at least 3 days old, builds, tests, publishes and commits `versions.json`. A failure opens an issue, which closes after a later success. |
 | `build` | Builds and tests on pull requests and `main`; publishes from `main`. |
-| `upstream-watch` | Weekly: watches the repository in the Actions variable `UPSTREAM_REPO` (and optionally the PR in `UPSTREAM_PR`) and keeps one issue open for changes. Skipped if unset. |
+| `upstream-watch` | Weekly: watches the repository in the Actions secret `UPSTREAM_REPO` (and optionally the PR in the variable `UPSTREAM_PR`) and keeps one issue open for changes. Skipped if unset. |
 | `ghcr-cleanup` | Weekly: removes untagged images from GHCR. |
 
 Optional settings: the `SYNC_TOKEN` secret (a token that may push to a protected `main`) and the `OLD_IMAGE_FALLBACK` variable (image for the upgrade test when `stable` cannot be pulled).

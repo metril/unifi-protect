@@ -21,7 +21,8 @@ jobs:
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
-      UPSTREAM_REPO: ${{ vars.UPSTREAM_REPO }}
+      # a secret so that logs mask it; keep it out of the summary and issues too
+      UPSTREAM_REPO: ${{ secrets.UPSTREAM_REPO }}
       UPSTREAM_PR: ${{ vars.UPSTREAM_PR }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -32,6 +33,9 @@ jobs:
             echo "::notice::UPSTREAM_REPO is not set; nothing to watch"
             exit 0
           fi
+          # secrets are masked only as a whole: mask the owner and name on their own as well
+          echo "::add-mask::${UPSTREAM_REPO%%/*}"
+          echo "::add-mask::${UPSTREAM_REPO##*/}"
           state=.github/upstream-state.json
           old='{}'
           if [ -s "$state" ]; then old=$(cat "$state"); fi
@@ -47,9 +51,8 @@ jobs:
           fi
           if [ "$(jq -S . <<<"$new")" = "$(jq -S . <<<"$old")" ]; then echo "no upstream change"; exit 0; fi
 
-          url="https://github.com/$UPSTREAM_REPO"
           kinds=()
-          # link_sha KEY LABEL KIND: summary link and kind for a changed commit
+          # link_sha KEY LABEL KIND: summary line and kind for a changed commit
           link_sha() {
             local from to
             from=$(jq -r --arg k "$1" '.[$k] // ""' <<<"$old")
@@ -57,9 +60,9 @@ jobs:
             if [ -z "$to" ] || [ "$from" = "$to" ]; then return 0; fi
             kinds+=("$3")
             if [ -n "$from" ]; then
-              echo "- $2: $url/compare/$from...$to" >> "$GITHUB_STEP_SUMMARY"
+              echo "- $2: compare/$from...$to" >> "$GITHUB_STEP_SUMMARY"
             else
-              echo "- $2: $url/commit/$to" >> "$GITHUB_STEP_SUMMARY"
+              echo "- $2: commit/$to" >> "$GITHUB_STEP_SUMMARY"
             fi
           }
           link_sha upstream_main "main" "new commits on the main branch"
@@ -70,7 +73,7 @@ jobs:
             if [ "$change" = New ]; then a=$new b=$old; else a=$old b=$new; fi
             numbers=$(jq -rn --argjson a "$a" --argjson b "$b" '(($a.open_prs // []) - ($b.open_prs // []))[] | numbers')
             for n in $numbers; do
-              echo "- $change PR: $url/pull/$n" >> "$GITHUB_STEP_SUMMARY"
+              echo "- $change PR: pull/$n" >> "$GITHUB_STEP_SUMMARY"
               list_changed=true
             done
           done
