@@ -1,5 +1,13 @@
 #!/bin/bash
 
+# JSON requests (-j) come from mockStorageAPIClient.js and get the real drive's
+# SMART data; everything else gets the fake output below.
+for arg in "$@"; do
+    if [ "$arg" = "-j" ] && [ -x /usr/sbin/smartctl.real ]; then
+        exec /usr/sbin/smartctl.real "$@"
+    fi
+done
+
 source /etc/default/storage_disk
 disk="${STORAGE_DISK:-/dev/sda1}"
 
