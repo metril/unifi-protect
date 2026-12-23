@@ -14,6 +14,23 @@ patch_backup_originals() {
     done
 }
 
+# The overlay replaces smartctl with a mock that hands -j requests to the vendor binary.
+patch_keep_smartctl() {
+    local f=/usr/sbin/smartctl
+    [ -e "$f.real" ] && return 0
+    [ -e "$f" ] || die keep_smartctl "$f not present in image"
+    mv "$f" "$f.real"
+}
+
+# Debian 13 logrotate ignores configs that are not owned by root.
+patch_logrotate_owner() {
+    local d
+    for d in /etc/logrotate.d /usr/share/unifi-core/logrotate; do
+        compgen -G "$d/*" >/dev/null || die logrotate_owner "no configs in $d (vendor code changed)"
+        chown root:root "$d"/*
+    done
+}
+
 # unifi-core talks to ustated over gRPC; swap in the mock client (file comes from the overlay).
 patch_storage_api_mock() {
     local f=/usr/share/unifi-core/app/service.js
@@ -57,8 +74,8 @@ patch_enable_units() {
 }
 
 case "${1:-}" in
-    pre)  patch_backup_originals ;;
-    post) patch_storage_api_mock; patch_pg_cluster_upgrade_rm; patch_pghost_env; patch_misc; patch_enable_units ;;
+    pre)  patch_backup_originals; patch_keep_smartctl ;;
+    post) patch_storage_api_mock; patch_pg_cluster_upgrade_rm; patch_pghost_env; patch_misc; patch_logrotate_owner; patch_enable_units ;;
     *)    echo "usage: $0 pre|post" >&2; exit 2 ;;
 esac
 echo "patches ($1) applied"
