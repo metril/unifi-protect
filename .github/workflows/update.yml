@@ -69,6 +69,24 @@ jobs:
           git pull --rebase origin main
           git push origin HEAD:main
 
+  close-failure:
+    needs: commit
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3
+        with:
+          script: |
+            const {owner, repo} = context.repo;
+            const run = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const {data} = await github.rest.issues.listForRepo({owner, repo, labels: 'auto-update-failure', state: 'open'});
+            for (const {number: issue_number} of data) {
+              await github.rest.issues.createComment({owner, repo, issue_number, body: `Automatic update succeeded: ${run}`});
+              await github.rest.issues.update({owner, repo, issue_number, state: 'closed'});
+            }
+
   notify-failure:
     needs: [resolve, build, commit]
     if: failure()

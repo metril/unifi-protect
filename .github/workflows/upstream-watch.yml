@@ -21,24 +21,76 @@ jobs:
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
-      UP: ${{ vars.UPSTREAM_REPO }}
+      UPSTREAM_REPO: ${{ vars.UPSTREAM_REPO }}
+      UPSTREAM_PR: ${{ vars.UPSTREAM_PR }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Compare upstream state
         run: |
           set -euo pipefail
-          main_sha=$(gh api "repos/$UP/commits/main" --jq .sha)
-          prs=$(gh api "repos/$UP/pulls?state=open&per_page=100" --jq '[.[].number] | sort')
-          pr83=$(gh pr view 83 -R "$UP" --json headRefOid --jq .headRefOid)
-          new=$(jq -n --arg m "$main_sha" --argjson p "$prs" --arg h "$pr83" '{upstream_main: $m, open_prs: $p, pr83_head: $h}')
-          old=$(cat .github/upstream-state.json 2>/dev/null || echo '{}')
+          if [ -z "$UPSTREAM_REPO" ]; then
+            echo "::notice::UPSTREAM_REPO is not set; nothing to watch"
+            exit 0
+          fi
+          state=.github/upstream-state.json
+          old='{}'
+          if [ -s "$state" ]; then old=$(cat "$state"); fi
+
+          main_sha=$(gh api "repos/$UPSTREAM_REPO/commits/main" --jq .sha)
+          prs=$(gh api "repos/$UPSTREAM_REPO/pulls?state=open&per_page=100" --jq '[.[].number] | sort')
+          new=$(jq -n --arg m "$main_sha" --argjson p "$prs" '{upstream_main: $m, open_prs: $p}')
+          if [ -n "$UPSTREAM_PR" ]; then
+            head=$(gh pr view "$UPSTREAM_PR" -R "$UPSTREAM_REPO" --json headRefOid --jq .headRefOid)
+            new=$(jq --arg h "$head" '.pr_head = $h' <<<"$new")
+          else
+            old=$(jq 'del(.pr_head)' <<<"$old")
+          fi
           if [ "$(jq -S . <<<"$new")" = "$(jq -S . <<<"$old")" ]; then echo "no upstream change"; exit 0; fi
+
+          url="https://github.com/$UPSTREAM_REPO"
+          kinds=()
+          # link_sha KEY LABEL KIND: summary link and kind for a changed commit
+          link_sha() {
+            local from to
+            from=$(jq -r --arg k "$1" '.[$k] // ""' <<<"$old")
+            to=$(jq -r --arg k "$1" '.[$k] // ""' <<<"$new")
+            if [ -z "$to" ] || [ "$from" = "$to" ]; then return 0; fi
+            kinds+=("$3")
+            if [ -n "$from" ]; then
+              echo "- $2: $url/compare/$from...$to" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- $2: $url/commit/$to" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          }
+          link_sha upstream_main "main" "new commits on the main branch"
+          link_sha pr_head "watched PR" "the watched pull request was updated"
+
+          list_changed=false
+          for change in New Closed; do
+            if [ "$change" = New ]; then a=$new b=$old; else a=$old b=$new; fi
+            numbers=$(jq -rn --argjson a "$a" --argjson b "$b" '(($a.open_prs // []) - ($b.open_prs // []))[] | numbers')
+            for n in $numbers; do
+              echo "- $change PR: $url/pull/$n" >> "$GITHUB_STEP_SUMMARY"
+              list_changed=true
+            done
+          done
+          if [ "$list_changed" = true ]; then kinds+=("the list of open pull requests changed"); fi
+
+          # the issue links only this run; the details stay in the run summary
+          body="Upstream changed:"$'\n'
+          for k in "${kinds[@]}"; do body+=$'\n'"- $k"; done
+          body+=$'\n\n'"Details: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
           gh label create upstream-change --color 0e8a16 2>/dev/null || true
-          body="Upstream changed.\n\nOld: $(jq -c . <<<"$old")\nNew: $(jq -c . <<<"$new")"
-          gh issue create --title "Upstream changes detected" --label upstream-change --body "$(printf '%b' "$body")"
-          jq . <<<"$new" > .github/upstream-state.json
+          issue=$(gh issue list --label upstream-change --state open --json number --jq '.[0].number // empty')
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body "$body"
+          else
+            gh issue create --title "Upstream changes detected" --label upstream-change --body "$body"
+          fi
+          jq . <<<"$new" > "$state"
           git config user.name metril
           git config user.email 1517921+metril@users.noreply.github.com
-          git add .github/upstream-state.json
+          git add "$state"
           git commit -m "Record upstream state"
           git push origin HEAD:main
