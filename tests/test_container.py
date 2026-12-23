@@ -46,7 +46,7 @@ def wait_healthy(name):
             raise AssertionError(f"{name} exited:\n{docker('logs', '--tail', '80', name, check=False).stdout}")
         if st[1:] == ["healthy"]:
             return
-        if len(st) == 1:  # image without HEALTHCHECK (old fork image): probe directly
+        if len(st) == 1:  # image without HEALTHCHECK (older image): probe directly
             ok = docker("exec", name, "bash", "-c",
                         "systemctl is-active --quiet unifi-protect && curl -ksf -o /dev/null https://localhost/",
                         check=False).returncode == 0
@@ -92,6 +92,22 @@ def test_smoke(cname, tmp_path):
         assert unit_active(name, unit), unit
     assert https_status(name) in (200, 302)
 
+    # -L: chown follows symlinks, so check the targets
+    foreign = docker("exec", name, "find", "-L", "/etc/logrotate.d", "/usr/share/unifi-core/logrotate",
+                     "-mindepth", "1", "-maxdepth", "1", "!", "-user", "root").stdout.split()
+    assert not foreign, f"logrotate configs not owned by root (logrotate ignores them): {foreign}"
+
+    assert docker("exec", name, "test", "-x", "/usr/sbin/smartctl.real", check=False).returncode == 0, \
+        "/usr/sbin/smartctl.real is missing or not executable"
+    version = docker("exec", name, "/usr/sbin/smartctl.real", "--version", check=False)
+    assert version.returncode == 0, f"smartctl.real --version failed: {version.stdout}{version.stderr}"
+
+    user = docker("exec", name, "systemctl", "show", "-p", "User", "--value", "unifi-core").stdout.strip()
+    if user:  # empty means root, which needs no sudo rule
+        rule = docker("exec", name, "sudo", "-n", "-l", "-U", user, "/usr/sbin/smartctl", check=False)
+        assert rule.returncode == 0 and "/usr/sbin/smartctl" in rule.stdout, \
+            f"{user} may not run /usr/sbin/smartctl through sudo: {rule.stdout}{rule.stderr}"
+
 
 @pytest.mark.skipif(not OLD_IMAGE, reason="OLD_IMAGE not set")
 def test_upgrade(cname, tmp_path):
@@ -100,10 +116,14 @@ def test_upgrade(cname, tmp_path):
     cname.append(new)
     run_container(OLD_IMAGE, old, tmp_path)
     wait_healthy(old)
+    # old and new can report the same version, which would skip the backup: fake an older one
+    docker("exec", old, "sh", "-c", "echo 0.0.0-test > /data/.image-version")
     docker("stop", "-t", "120", old)
     docker("rm", old)
     run_container(IMAGE, new, tmp_path)
     wait_healthy(new)
     assert unit_active(new, "unifi-protect")
-    backups = list((tmp_path / "data" / "backups").glob("*"))
-    assert backups, "pre-upgrade backup was not created"
+    # listed from inside the container: the files under data are root-owned
+    backups = docker("exec", new, "find", "/data/backups", "-mindepth", "1", "-maxdepth", "1",
+                     "-type", "d", "-name", "0.0.0-test-*", check=False).stdout.split()
+    assert backups, "pre-upgrade backup of version 0.0.0-test was not created"
