@@ -1,10 +1,10 @@
 {
   "firmware": {
-    "url": "https://fw-download.ubnt.com/data/unifi-nvr/6364-UNVR-6.1.12-d6153f6d-07c9-58c3-b4ca-45c7b133b791.bin",
-    "version": "6.1.12",
-    "released": "2026-12-28",
-    "sha256": "b0576b9157150f08b1b3148c47b6cf65b9c5390d4a16d4d3798256e44c571c02",
-    "size": 883734429
+    "url": "https://fw-download.ubnt.com/data/unifi-nvr/2c90-UNVR-6.1.13-2b1b4d6e-0391-5b73-ba5b-f7b2a3d840d7.bin",
+    "version": "6.1.13",
+    "released": "2026-12-29",
+    "sha256": "0ca039738f0d1ee74e82bcfa48aa4a6f58fc0f2c65fec32faa4005f39e2becf3",
+    "size": 883790597
   },
   "base_image": {
     "ref": "debian:13",
